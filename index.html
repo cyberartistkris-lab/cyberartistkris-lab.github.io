@@ -47,15 +47,13 @@
       backdrop-filter: blur(8px);
       font-size: 0.9rem;
     }
-    .intro, .project {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(12px);
-    }
     .intro {
       display: flex;
       align-items: center;
       gap: 40px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
       border-radius: 20px;
       padding: 40px;
       margin-bottom: 50px;
@@ -70,27 +68,57 @@
     }
     .intro-text h1 { font-size: 2.2rem; color: var(--heading); margin-bottom: 12px; font-weight: 500; }
     .intro-text p { color: var(--text); margin-bottom: 10px; }
-    .intro-text a, .project a { color: var(--link); text-decoration: none; }
-    .intro-text a:hover, .project a:hover { text-decoration: underline; }
+    .intro-text a { color: var(--link); text-decoration: none; }
+    .intro-text a:hover { text-decoration: underline; }
     h1 .icon { display: inline-block; margin-left: 10px; vertical-align: middle; }
     h1 .icon img { width: 26px; height: 26px; border-radius: 6px; }
-    .projects { display: flex; flex-direction: column; gap: 36px; }
-    .project {
-      display: flex;
-      gap: 20px;
+
+    /* Карточки разделов */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 28px;
+    }
+    .card {
+      display: block;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
       border-radius: 16px;
       overflow: hidden;
-      align-items: center;
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .project img { width: 180px; height: 180px; object-fit: cover; flex-shrink: 0; }
-    .project-content { padding: 20px 24px 20px 0; }
-    .project h2 { color: var(--heading); font-size: 1.2rem; margin-bottom: 8px; font-weight: 500; }
-    .project p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 8px; }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.18);
+    }
+    .card-image {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      display: block;
+      background: #f5f0f8;
+    }
+    .card-content {
+      padding: 20px 22px 24px;
+    }
+    .card h2 {
+      font-size: 1.3rem;
+      margin-bottom: 6px;
+      color: var(--heading);
+      font-weight: 600;
+    }
+    .card p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+
     @media (max-width: 700px) {
       .intro { flex-direction: column; text-align: center; }
-      .project { flex-direction: column; align-items: flex-start; }
-      .project img { width: 100%; height: 200px; }
-      .project-content { padding: 16px; }
     }
   </style>
 </head>
@@ -116,58 +144,62 @@
       </div>
     </div>
 
-  <div class="cards">
-  <a href="mechanics.html" class="card">
-    <div class="card-content">
-      <h2>Engineering Mechanics</h2>
-      <p>Functional mechanisms, moving joints, and technical prototypes.</p>
-    </div>
-  </a>
+    <div class="cards">
+      <a href="mechanics.html" class="card">
+        <img src="mechanics.jpg" alt="Engineering Mechanics" class="card-image">
+        <div class="card-content">
+          <h2>Engineering Mechanics</h2>
+          <p>Functional mechanisms, moving joints, and technical prototypes.</p>
+        </div>
+      </a>
 
-  <a href="toys.html" class="card">
-    <div class="card-content">
-      <h2>Articulated Toys & Fun</h2>
-      <p>Moving toys, articulated figures, and playful mechanical designs.</p>
-    </div>
-  </a>
+      <a href="toys.html" class="card">
+        <img src="toys.jpg" alt="Articulated Toys" class="card-image">
+        <div class="card-content">
+          <h2>Articulated Toys & Fun</h2>
+          <p>Moving toys, articulated figures, and playful mechanical designs.</p>
+        </div>
+      </a>
 
-  <a href="sculpting.html" class="card">
-    <div class="card-content">
-      <h2>Character Sculpting & Bas-reliefs</h2>
-      <p>Artistic characters, creatures, and sculptural reliefs.</p>
-    </div>
-  </a>
+      <a href="sculpting.html" class="card">
+        <img src="sculpting.jpg" alt="Sculpting & Bas-reliefs" class="card-image">
+        <div class="card-content">
+          <h2>Character Sculpting & Bas-reliefs</h2>
+          <p>Artistic characters, creatures, and sculptural reliefs.</p>
+        </div>
+      </a>
 
-  <a href="collaboration.html" class="card">
-    <div class="card-content">
-      <h2>Collaboration</h2>
-      <p>Open to interesting projects. Get in touch.</p>
+      <a href="collaboration.html" class="card">
+        <img src="collaboration.jpg" alt="Collaboration" class="card-image">
+        <div class="card-content">
+          <h2>Collaboration</h2>
+          <p>Open to interesting projects. Get in touch.</p>
+        </div>
+      </a>
     </div>
-  </a>
-</div>
+  </div>
 
- <script>
-  function toggleTheme() {
-    const body = document.body;
-    const btn = document.querySelector('.theme-toggle');
-    const isLight = body.getAttribute('data-theme') === 'light';
-    
-    if (isLight) {
-      body.removeAttribute('data-theme');
-      btn.textContent = '☀️ Day';
-      localStorage.setItem('theme', 'dark');
-    } else {
-      body.setAttribute('data-theme', 'light');
-      btn.textContent = '🌙 Night';
-      localStorage.setItem('theme', 'light');
+  <script>
+    function toggleTheme() {
+      const body = document.body;
+      const btn = document.querySelector('.theme-toggle');
+      const isLight = body.getAttribute('data-theme') === 'light';
+      
+      if (isLight) {
+        body.removeAttribute('data-theme');
+        btn.textContent = '☀️ Day';
+        localStorage.setItem('theme', 'dark');
+      } else {
+        body.setAttribute('data-theme', 'light');
+        btn.textContent = '🌙 Night';
+        localStorage.setItem('theme', 'light');
+      }
     }
-  }
 
-  // Запоминаем выбор
-  if (localStorage.getItem('theme') === 'light') {
-    document.body.setAttribute('data-theme', 'light');
-    document.querySelector('.theme-toggle').textContent = '🌙 Night';
-  }
-</script>
+    if (localStorage.getItem('theme') === 'light') {
+      document.body.setAttribute('data-theme', 'light');
+      document.querySelector('.theme-toggle').textContent = '🌙 Night';
+    }
+  </script>
 </body>
 </html>
