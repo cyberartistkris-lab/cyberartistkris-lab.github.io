@@ -1,8 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vibecoding — Kristin Cyber</title>
+  <link rel="icon" href="favicon1.png" type="image/png">
+  <style>
+    :root {
+      --bg-image: url('space-bg.jpg');
+      --card-bg: rgba(10, 10, 25, 0.8);
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --heading: #f1f5f9;
+      --link: #93c5fd;
+      --border: rgba(255,255,255,0.08);
+    }
+    [data-theme="light"] {
+      --bg-image: url('day-bg.jpg');
+      --card-bg: rgba(255, 255, 255, 0.85);
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --heading: #0f172a;
+      --link: #2563eb;
+      --border: rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg-image) center/cover no-repeat fixed;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container { max-width: 1100px; margin: 0 auto; padding: 30px 20px; }
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      font-size: 0.9rem;
+      z-index: 100;
+    }
+    .back {
+      display: inline-block;
+      margin-bottom: 24px;
+      color: var(--link);
+      text-decoration: none;
+      font-size: 0.95rem;
+    }
+    .back:hover { text-decoration: underline; }
 
-<a href="vibecoding.html" class="card">
-  <img src="vibecoding.jpg" alt="Vibecoding" class="card-image">
-  <div class="card-content">
-    <h2>Vibecoding</h2>
-    <p>Interactive tools, experiments and little digital playgrounds.</p>
+    .project {
+      display: flex;
+      gap: 32px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 32px;
+      align-items: flex-start;
+    }
+    .project-image {
+      width: 280px;
+      height: 200px;
+      object-fit: cover;
+      border-radius: 14px;
+      background: #f5f0f8;
+      flex-shrink: 0;
+    }
+    .project-content h2 {
+      font-size: 1.4rem;
+      color: var(--heading);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .project-content p {
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      font-size: 0.98rem;
+    }
+    .try-btn {
+      background: #4a6cf7;
+      color: white;
+      border: none;
+      padding: 10px 22px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .try-btn:hover { background: #3a5ce0; }
+
+    /* Полноэкранный оверлей */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #111;
+      z-index: 1000;
+    }
+    #overlay.active { display: block; }
+    #overlay iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+    #close-overlay {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 1001;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      border: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    @media (max-width: 800px) {
+      .project { flex-direction: column; }
+      .project-image { width: 100%; height: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" onclick="toggleTheme()">☀️ Day</button>
+
+  <div class="container">
+    <a href="index.html" class="back">← Back to home</a>
+
+    <!-- Блок 1: 3D Viewer -->
+    <div class="project">
+      <img src="viewer-preview.jpg" alt="3D Model Viewer" class="project-image">
+      <div class="project-content">
+        <h2>3D Model Viewer & Annotator</h2>
+        <p>
+          Load GLB, STL, OBJ, STEP, IGES and many other formats.  
+          Rotate, change orientation (Y-up / Z-up), switch units, add annotations directly on the model and explore mechanical designs interactively.
+        </p>
+        <button class="try-btn" onclick="openTool('viewer.html')">Try it</button>
+      </div>
+    </div>
+
+    <!-- Блок 2: Игра (пока заглушка) -->
+    <div class="project">
+      <img src="game-preview.jpg" alt="Game" class="project-image">
+      <div class="project-content">
+        <h2>Little Mechanical Game</h2>
+        <p>
+          A small playful experiment with articulated mechanisms and physics.  
+          (Replace this description and the preview image when the game is ready.)
+        </p>
+        <button class="try-btn" onclick="openTool('game.html')">Try it</button>
+      </div>
+    </div>
   </div>
-</a>
+
+  <!-- Полноэкранный оверлей -->
+  <div id="overlay">
+    <button id="close-overlay" onclick="closeTool()">×</button>
+    <iframe id="tool-frame" src="about:blank"></iframe>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const body = document.body;
+      const btn = document.querySelector('.theme-toggle');
+      const isLight = body.getAttribute('data-theme') === 'light';
+      
+      if (isLight) {
+        body.removeAttribute('data-theme');
+        btn.textContent = '☀️ Day';
+        localStorage.setItem('theme', 'dark');
+      } else {
+        body.setAttribute('data-theme', 'light');
+        btn.textContent = '🌙 Night';
+        localStorage.setItem('theme', 'light');
+      }
+    }
+
+    if (localStorage.getItem('theme') === 'light') {
+      document.body.setAttribute('data-theme', 'light');
+      document.querySelector('.theme-toggle').textContent = '🌙 Night';
+    }
+
+    function openTool(src) {
+      const overlay = document.getElementById('overlay');
+      const frame = document.getElementById('tool-frame');
+      frame.src = src;
+      overlay.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeTool() {
+      const overlay = document.getElementById('overlay');
+      const frame = document.getElementById('tool-frame');
+      overlay.classList.remove('active');
+      frame.src = 'about:blank';
+      document.body.style.overflow = '';
+    }
+
+    // Закрытие по Esc
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeTool();
+    });
+  </script>
+</body>
+</html>
