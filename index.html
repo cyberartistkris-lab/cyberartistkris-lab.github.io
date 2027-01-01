@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vibecoding — Kristin Cyber</title>
+  <title>Kristin Cyber</title>
   <link rel="icon" href="favicon1.png" type="image/png">
   <style>
     :root {
@@ -45,92 +45,79 @@
       cursor: pointer;
       backdrop-filter: blur(8px);
       font-size: 0.9rem;
-      z-index: 100;
     }
-    .back {
-      display: inline-block;
-      margin-bottom: 24px;
-      color: var(--link);
-      text-decoration: none;
-      font-size: 0.95rem;
-    }
-    .back:hover { text-decoration: underline; }
-
-    .project {
+    .intro {
       display: flex;
+      align-items: center;
       gap: 32px;
       background: var(--card-bg);
       border: 1px solid var(--border);
       backdrop-filter: blur(12px);
       border-radius: 20px;
-      padding: 28px;
-      margin-bottom: 32px;
-      align-items: flex-start;
+      padding: 28px 32px;
+      margin-bottom: 36px;
     }
-    .project-image {
-      width: 280px;
-      height: 200px;
+    .portrait {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
       object-fit: cover;
-      border-radius: 14px;
-      background: #f5f0f8;
+      border: 3px solid #94a3b8;
       flex-shrink: 0;
     }
-    .project-content h2 {
-      font-size: 1.4rem;
+    .intro-text h1 { font-size: 2rem; color: var(--heading); margin-bottom: 8px; font-weight: 500; }
+    .intro-text p { color: var(--text); margin-bottom: 8px; }
+    .intro-text a { color: var(--link); text-decoration: none; }
+    .intro-text a:hover { text-decoration: underline; }
+    h1 .icon { display: inline-block; margin-left: 8px; vertical-align: middle; }
+    h1 .icon img { width: 24px; height: 24px; border-radius: 6px; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+    .card {
+      display: block;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      overflow: hidden;
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.18);
+    }
+    .card-image {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      display: block;
+      background: #f5f0f8;
+    }
+    .card-content {
+      padding: 16px 18px 18px;
+    }
+    .card h2 {
+      font-size: 1.25rem;
+      margin-bottom: 4px;
       color: var(--heading);
-      margin-bottom: 10px;
       font-weight: 600;
     }
-    .project-content p {
+    .card p {
+      font-size: 0.94rem;
       color: var(--text-muted);
-      margin-bottom: 18px;
-      font-size: 0.98rem;
-    }
-    .try-btn {
-      background: #4a6cf7;
-      color: white;
-      border: none;
-      padding: 10px 22px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .try-btn:hover { background: #3a5ce0; }
-
-    /* Полноэкранный оверлей */
-    #overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #111;
-      z-index: 1000;
-    }
-    #overlay.active { display: block; }
-    #overlay iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-    }
-    #close-overlay {
-      position: absolute;
-      top: 16px;
-      right: 16px;
-      z-index: 1001;
-      background: rgba(0,0,0,0.7);
-      color: white;
-      border: none;
-      width: 42px;
-      height: 42px;
-      border-radius: 50%;
-      font-size: 22px;
-      cursor: pointer;
-      line-height: 1;
+      line-height: 1.45;
+      margin: 0;
     }
 
     @media (max-width: 800px) {
-      .project { flex-direction: column; }
-      .project-image { width: 100%; height: 220px; }
+      .cards { grid-template-columns: 1fr; }
+      .intro { flex-direction: column; text-align: center; gap: 20px; }
     }
   </style>
 </head>
@@ -138,39 +125,57 @@
   <button class="theme-toggle" onclick="toggleTheme()">☀️ Day</button>
 
   <div class="container">
-    <a href="index.html" class="back">← Back to home</a>
-
-    <!-- Блок 1: 3D Viewer -->
-    <div class="project">
-      <img src="viewer-preview.jpg" alt="3D Model Viewer" class="project-image">
-      <div class="project-content">
-        <h2>3D Model Viewer & Annotator</h2>
-        <p>
-          Load GLB, STL, OBJ, STEP, IGES and many other formats.  
-          Rotate, change orientation (Y-up / Z-up), switch units, add annotations directly on the model and explore mechanical designs interactively.
-        </p>
-        <button class="try-btn" onclick="openTool('viewer.html')">Try it</button>
+    <div class="intro">
+      <img src="meme.jpg" alt="Kristin" class="portrait">
+      <div class="intro-text">
+        <h1>
+          Kristin Cyber
+          <a href="https://www.instagram.com/kriscyberart/" target="_blank" class="icon">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/a/a5/Instagram_icon.png" alt="Instagram">
+          </a>
+          <a href="https://x.com/KrisCyberArt" target="_blank" class="icon">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/5/5a/X_icon_2.svg" alt="X" style="background:#000; padding:3px; border-radius:5px;">
+          </a>
+        </h1>
+        <p>Welcome to my little corner of experiments. Here you’ll find articulated creatures, mechanical curiosities, and ideas that started as sketches and ended up as moving models. If you like robots with a bit of soul — you’re in the right place.</p>
+        <p>I’m open to collaboration, commissions, and hiring inquiries.</p>
+        <p><strong>Email:</strong> <a href="mailto:cyberartistkris@gmail.com">cyberartistkris@gmail.com</a></p>
       </div>
     </div>
 
-    <!-- Блок 2: Игра (пока заглушка) -->
-    <div class="project">
-      <img src="game-preview.jpg" alt="Game" class="project-image">
-      <div class="project-content">
-        <h2>Little Mechanical Game</h2>
-        <p>
-          A small playful experiment with articulated mechanisms and physics.  
-          (Replace this description and the preview image when the game is ready.)
-        </p>
-        <button class="try-btn" onclick="openTool('game.html')">Try it</button>
-      </div>
-    </div>
-  </div>
+    <div class="cards">
+      <a href="mechanics.html" class="card">
+        <img src="mechanics.jpg" alt="Engineering Mechanics" class="card-image">
+        <div class="card-content">
+          <h2>Engineering Mechanics</h2>
+          <p>Functional mechanisms, moving joints, and technical prototypes.</p>
+        </div>
+      </a>
 
-  <!-- Полноэкранный оверлей -->
-  <div id="overlay">
-    <button id="close-overlay" onclick="closeTool()">×</button>
-    <iframe id="tool-frame" src="about:blank"></iframe>
+      <a href="toys.html" class="card">
+        <img src="toys.jpg" alt="Articulated Toys" class="card-image">
+        <div class="card-content">
+          <h2>Articulated Toys & Fun</h2>
+          <p>Moving toys, articulated figures, and playful mechanical designs.</p>
+        </div>
+      </a>
+
+      <a href="sculpting.html" class="card">
+        <img src="sculpting.jpg" alt="Sculpting & Bas-reliefs" class="card-image">
+        <div class="card-content">
+          <h2>Character Sculpting & Bas-reliefs</h2>
+          <p>Artistic characters, creatures, and sculptural reliefs.</p>
+        </div>
+      </a>
+
+      <a href="collaboration.html" class="card">
+        <img src="collaboration.jpg" alt="Collaboration" class="card-image">
+        <div class="card-content">
+          <h2>Collaboration</h2>
+          <p>Open to interesting projects. Get in touch.</p>
+        </div>
+      </a>
+    </div>
   </div>
 
   <script>
@@ -194,27 +199,6 @@
       document.body.setAttribute('data-theme', 'light');
       document.querySelector('.theme-toggle').textContent = '🌙 Night';
     }
-
-    function openTool(src) {
-      const overlay = document.getElementById('overlay');
-      const frame = document.getElementById('tool-frame');
-      frame.src = src;
-      overlay.classList.add('active');
-      document.body.style.overflow = 'hidden';
-    }
-
-    function closeTool() {
-      const overlay = document.getElementById('overlay');
-      const frame = document.getElementById('tool-frame');
-      overlay.classList.remove('active');
-      frame.src = 'about:blank';
-      document.body.style.overflow = '';
-    }
-
-    // Закрытие по Esc
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeTool();
-    });
   </script>
 </body>
 </html>
