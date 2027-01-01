@@ -95,6 +95,8 @@
       font-size: 0.95rem;
       cursor: pointer;
       transition: background 0.2s;
+      text-decoration: none;
+      display: inline-block;
     }
     .try-btn:hover { background: #3a5ce0; }
 
@@ -153,16 +155,16 @@
       </div>
     </div>
 
-    <!-- Блок 2: Игра (пока заглушка) -->
+    <!-- Блок 2: Phagocytosis 2 -->
     <div class="project">
-      <img src="game-preview.jpg" alt="Game" class="project-image">
+      <img src="game-preview.jpg" alt="Phagocytosis 2" class="project-image">
       <div class="project-content">
-        <h2>Little Mechanical Game</h2>
+        <h2>Phagocytosis 2</h2>
         <p>
-          A small playful experiment with articulated mechanisms and physics.  
-          (Replace this description and the preview image when the game is ready.)
+          Eat the viruses before they multiply too much.  
+          Move with the mouse, collect bonuses, survive as long as you can.
         </p>
-        <button class="try-btn" onclick="openTool('game.html')">Try it</button>
+        <a href="https://kristin-cyber.itch.io/phagocytosis-2" target="_blank" class="try-btn">Play on itch.io</a>
       </div>
     </div>
   </div>
@@ -211,7 +213,6 @@
       document.body.style.overflow = '';
     }
 
-    // Закрытие по Esc
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeTool();
     });
