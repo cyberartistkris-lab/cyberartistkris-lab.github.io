@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collaboration — Kristin Cyber</title>
+  <link rel="icon" href="favicon1.png" type="image/png">
+  <style>
+    /* Сюда вставь свой общий CSS */
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="/" class="back">← Back to home</a>
+
+    <h1>Collaboration</h1>
+    <p class="section-intro">Open to interesting projects and collaborations.</p>
+
+    <div class="collaboration-content">
+      <p>I’m open to commissions, custom modeling, and collaboration on mechanical or artistic 3D projects.</p>
+      
+      <p><strong>What I can help with:</strong></p>
+      <ul>
+        <li>Articulated and moving 3D models</li>
+        <li>Functional mechanical parts and prototypes</li>
+        <li>Character sculpting and bas-reliefs</li>
+        <li>Models prepared for 3D printing</li>
+      </ul>
+
+      <p><strong>Get in touch:</strong><br>
+      Email: <a href="mailto:cyberartistkris@gmail.com">cyberartistkris@gmail.com</a></p>
+
+      <p>Instagram: <a href="https://www.instagram.com/kriscyberart/" target="_blank">@kriscyberart</a><br>
+      X: <a href="https://x.com/KrisCyberArt" target="_blank">@KrisCyberArt</a></p>
+    </div>
+  </div>
+</body>
+</html>
