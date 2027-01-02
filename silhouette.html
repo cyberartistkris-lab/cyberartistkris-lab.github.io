@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Silhouette to 3D</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; display: flex; height: 100vh; background: #111; color: #eee; }
+  #controls { width: 340px; padding: 16px; background: #1e1e1e; overflow-y: auto; box-sizing: border-box; }
+  #viewport { flex: 1; }
+  label { display: block; margin: 10px 0 4px; font-size: 14px; }
+  input[type="range"], select, input[type="number"] { width: 100%; }
+  button { width: 100%; margin-top: 12px; padding: 10px; color: white; border: none; cursor: pointer; border-radius: 6px; font-size: 14px; }
+  .gen { background: #4caf50; }
+  .dl { background: #2196f3; }
+  h2 { margin: 0 0 12px; }
+  #preview { max-width: 100%; margin-top: 8px; border: 1px solid #444; display: none; border-radius: 6px; }
+  .note { font-size: 12px; color: #aaa; margin-top: 16px; line-height: 1.4; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row input[type="number"] { width: 80px; padding: 6px; background: #2a2a2a; border: 1px solid #444; color: #eee; border-radius: 4px; }
+
+  .file-upload {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    background: #2a2a2a;
+    border: 2px dashed #555;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 10px;
+  }
+  .file-upload:hover {
+    background: #333;
+    border-color: #4caf50;
+  }
+  .file-upload input {
+    display: none;
+  }
+  .file-upload span {
+    color: #ccc;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div id="controls">
+  <h2>Silhouette to 3D</h2>
+
+  <label class="file-upload">
+    <input type="file" id="file" accept="image/*">
+    <span>Upload Silhouette</span>
+  </label>
+  <img id="preview">
+
+  <label>Size Mode</label>
+  <select id="sizeMode">
+    <option value="width">Width</option>
+    <option value="length">Length</option>
+  </select>
+
+  <label>Size (mm)</label>
+  <div class="row">
+    <input type="range" id="size" min="10" max="500" value="100" oninput="document.getElementById('sizeNum').value=this.value">
+    <input type="number" id="sizeNum" value="100" min="10" max="500" step="1" oninput="document.getElementById('size').value=this.value">
+  </div>
+
+  <label>Height (mm)</label>
+  <div class="row">
+    <input type="range" id="height" min="1" max="50" step="0.5" value="8" oninput="document.getElementById('heightNum').value=this.value">
+    <input type="number" id="heightNum" value="8" min="1" max="50" step="0.5" oninput="document.getElementById('height').value=this.value">
+  </div>
+
+  <label>Edge Style</label>
+  <select id="edge">
+    <option value="none">Sharp</option>
+    <option value="round">Fillet</option>
+    <option value="chamfer">Chamfer</option>
+  </select>
+
+  <label>Edge Radius / Chamfer (mm)</label>
+  <div class="row">
+    <input type="range" id="edgeR" min="0" max="12" step="0.1" value="2" oninput="document.getElementById('edgeRNum').value=this.value">
+    <input type="number" id="edgeRNum" value="2" min="0" max="12" step="0.1" oninput="document.getElementById('edgeR').value=this.value">
+  </div>
+
+  <label>Smoothing</label>
+  <div class="row">
+    <input type="range" id="smooth" min="0" max="8" step="0.5" value="2" oninput="document.getElementById('smoothNum').value=this.value">
+    <input type="number" id="smoothNum" value="2" min="0" max="8" step="0.5" oninput="document.getElementById('smooth').value=this.value">
+  </div>
+
+  <label>Resolution</label>
+  <select id="res">
+    <option value="250">250</option>
+    <option value="400">400</option>
+    <option value="500" selected>500</option>
+    <option value="750">750</option>
+    <option value="1000">1000</option>
+  </select>
+
+  <button class="gen" onclick="generate()">Generate</button>
+  <button class="dl" onclick="downloadSTL()">Download STL</button>
+
+  <div class="note">
+    Upload a black silhouette on white background.<br>
+    Higher resolution gives smoother edges.
+  </div>
+</div>
+<div id="viewport"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
+
+<script>
+let scene, camera, renderer, controls, currentMesh, originalImage = null;
+let imgAspect = 1;
+
+function init() {
+  const c = document.getElementById('viewport');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x111111);
+  camera = new THREE.PerspectiveCamera(50, c.clientWidth / c.clientHeight, 0.1, 1000);
+  camera.position.set(0, 40, 140);
+  camera.up.set(0, 1, 0);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(c.clientWidth, c.clientHeight);
+  c.appendChild(renderer.domElement);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const light = new THREE.DirectionalLight(0xffffff, 0.85);
+  light.position.set(40, 80, 50);
+  scene.add(light);
+
+  (function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+
+  window.onresize = () => {
+    camera.aspect = c.clientWidth / c.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(c.clientWidth, c.clientHeight);
+  };
+
+  document.getElementById('file').onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      originalImage = img;
+      imgAspect = img.width / img.height;
+      const prev = document.getElementById('preview');
+      prev.src = img.src;
+      prev.style.display = 'block';
+    };
+    img.src = URL.createObjectURL(f);
+  };
+}
+
+function blurHeight(data, w, h, strength) {
+  if (strength <= 0) return data.slice();
+  const radius = strength * 0.9;
+  const r = Math.max(1, Math.round(radius));
+  const out = new Float32Array(data.length);
+  const kernel = [];
+  let sum = 0;
+  for (let i = -r; i <= r; i++) {
+    const v = Math.exp(-(i * i) / (2 * radius * radius));
+    kernel.push(v);
+    sum += v;
+  }
+  for (let i = 0; i < kernel.length; i++) kernel[i] /= sum;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) {
+        const xx = Math.max(0, Math.min(w - 1, x + k));
+        s += data[y * w + xx] * kernel[k + r];
+      }
+      out[y * w + x] = s;
+    }
+  }
+  const tmp = out.slice();
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) {
+        const yy = Math.max(0, Math.min(h - 1, y + k));
+        s += tmp[yy * w + x] * kernel[k + r];
+      }
+      out[y * w + x] = s;
+    }
+  }
+  return out;
+}
+
+function generate() {
+  if (!originalImage) return alert('Upload a black silhouette first');
+  if (currentMesh) scene.remove(currentMesh);
+
+  const res = +document.getElementById('res').value;
+  const heightVal = +document.getElementById('heightNum').value || +document.getElementById('height').value;
+  const size = +document.getElementById('sizeNum').value || +document.getElementById('size').value;
+  const edgeMode = document.getElementById('edge').value;
+  const edgeR = +document.getElementById('edgeRNum').value || +document.getElementById('edgeR').value;
+  const smoothVal = +document.getElementById('smoothNum').value || +document.getElementById('smooth').value;
+  const sizeMode = document.getElementById('sizeMode').value;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = res;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(originalImage, 0, 0, res, res);
+  const data = ctx.getImageData(0, 0, res, res).data;
+
+  let modelWidth, modelHeight;
+  if (sizeMode === 'width') {
+    modelWidth = size;
+    modelHeight = size / imgAspect;
+  } else {
+    modelHeight = size;
+    modelWidth = size * imgAspect;
+  }
+
+  const stepX = modelWidth / (res - 1);
+  const stepY = modelHeight / (res - 1);
+  const pixelSize = (stepX + stepY) / 2;
+  const radiusPixels = Math.max(1, edgeR / pixelSize);
+
+  let heightMap = new Float32Array(res * res);
+  let mask = new Uint8Array(res * res);
+
+  for (let y = 0; y < res; y++) {
+    for (let x = 0; x < res; x++) {
+      const i = (y * res + x) * 4;
+      const brightness = (data[i] + data[i+1] + data[i+2]) / 3;
+      const solid = brightness < 140 ? 1 : 0;
+      mask[y * res + x] = solid;
+      heightMap[y * res + x] = solid ? heightVal : 0;
+    }
+  }
+
+  if (edgeMode !== 'none' && edgeR > 0) {
+    for (let y = 0; y < res; y++) {
+      for (let x = 0; x < res; x++) {
+        if (!mask[y * res + x]) continue;
+
+        let minDist = radiusPixels + 3;
+        const search = Math.ceil(radiusPixels) + 2;
+        for (let dy = -search; dy <= search; dy++) {
+          for (let dx = -search; dx <= search; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= res || ny >= res) {
+              minDist = Math.min(minDist, Math.hypot(dx, dy));
+              continue;
+            }
+            if (!mask[ny * res + nx]) {
+              minDist = Math.min(minDist, Math.hypot(dx, dy));
+            }
+          }
+        }
+
+        const dist = minDist;
+        if (dist < radiusPixels) {
+          const t = dist / radiusPixels;
+          let z = heightVal;
+          if (edgeMode === 'round') {
+            const blend = Math.sqrt(Math.max(0, 1 - Math.pow(1 - t, 2)));
+            z = heightVal * blend;
+          } else if (edgeMode === 'chamfer') {
+            z = heightVal * t;
+          }
+          heightMap[y * res + x] = Math.max(0, z);
+        }
+      }
+    }
+  }
+
+  // Stronger blur that reaches the edges better
+  heightMap = blurHeight(heightMap, res, res, smoothVal * 0.75);
+
+  const geo = new THREE.BufferGeometry();
+  const vertices = [];
+  const indices = [];
+
+  for (let y = 0; y < res; y++) {
+    for (let x = 0; x < res; x++) {
+      const idx = y * res + x;
+      const z = mask[idx] ? heightMap[idx] : 0;
+      const px = -modelWidth/2 + x * stepX;
+      const py = modelHeight/2 - y * stepY;
+      vertices.push(px, py, z);
+      vertices.push(px, py, 0);
+    }
+  }
+
+  for (let y = 0; y < res - 1; y++) {
+    for (let x = 0; x < res - 1; x++) {
+      const a = (y * res + x) * 2;
+      const b = (y * res + x + 1) * 2;
+      const c = ((y + 1) * res + x) * 2;
+      const d = ((y + 1) * res + x + 1) * 2;
+
+      const solidHere = mask[y*res+x] || mask[y*res+x+1] || mask[(y+1)*res+x] || mask[(y+1)*res+x+1];
+      if (solidHere) {
+        indices.push(a, b, c, b, d, c);
+        indices.push(a+1, c+1, b+1, b+1, c+1, d+1);
+      }
+    }
+  }
+
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  const mat = new THREE.MeshStandardMaterial({ color: 0xdddddd, roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide });
+  currentMesh = new THREE.Mesh(geo, mat);
+  scene.add(currentMesh);
+}
+
+function downloadSTL() {
+  if (!currentMesh) return alert('Generate first');
+  const exp = new THREE.STLExporter();
+  const stl = exp.parse(currentMesh);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([stl], {type: 'application/octet-stream'}));
+  a.download = 'Silhouette_3D.stl';
+  a.click();
+}
+
+init();
+</script>
+</body>
+</html>
