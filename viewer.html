@@ -135,6 +135,20 @@
       color: #00ff88;
       letter-spacing: 0.5px;
     }
+    #dimensions {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(0,0,0,0.75);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #a5f3fc;
+      z-index: 20;
+      pointer-events: none;
+      min-width: 180px;
+      text-align: right;
+    }
     .hidden { display: none; }
   </style>
 </head>
@@ -162,7 +176,6 @@
         <button id="bgWhite" class="secondary">White</button>
       </div>
 
-      <!-- Кнопки вращения модели -->
       <div class="row">
         <button id="rotateLeft" class="secondary">⟲ −90°</button>
         <button id="rotateRight" class="secondary">+90° ⟳</button>
@@ -182,6 +195,7 @@
 
     <div id="scaleLabel">1 cm</div>
     <div id="status">Load a model to begin</div>
+    <div id="dimensions">—</div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/occt-import-js.js"></script>
@@ -224,6 +238,7 @@
     const unitCmBtn = document.getElementById('unitCm');
     const unitInchBtn = document.getElementById('unitInch');
     const scaleLabel = document.getElementById('scaleLabel');
+    const dimensionsEl = document.getElementById('dimensions');
     const rotateLeftBtn = document.getElementById('rotateLeft');
     const rotateRightBtn = document.getElementById('rotateRight');
 
@@ -258,25 +273,24 @@
 
       createControls();
 
-      // Освещение
-     const ambient = new THREE.AmbientLight(0xffffff, 0.68); // было 0.85
-scene.add(ambient);
+      const ambient = new THREE.AmbientLight(0xffffff, 0.68);
+      scene.add(ambient);
 
-const keyLight = new THREE.DirectionalLight(0xffffff, 1.05); // чуть сильнее
-keyLight.position.set(5, 8, 6);
-scene.add(keyLight);
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+      keyLight.position.set(5, 8, 6);
+      scene.add(keyLight);
 
-const fillLight = new THREE.DirectionalLight(0xffffff, 0.45);
-fillLight.position.set(-6, 4, -4);
-scene.add(fillLight);
+      const fillLight = new THREE.DirectionalLight(0xffffff, 0.45);
+      fillLight.position.set(-6, 4, -4);
+      scene.add(fillLight);
 
-const topLight = new THREE.DirectionalLight(0xffffff, 0.35);
-topLight.position.set(0, 10, 0);
-scene.add(topLight);
+      const topLight = new THREE.DirectionalLight(0xffffff, 0.35);
+      topLight.position.set(0, 10, 0);
+      scene.add(topLight);
 
-const backLight = new THREE.DirectionalLight(0xffffff, 0.25);
-backLight.position.set(0, 3, -8);
-scene.add(backLight);
+      const backLight = new THREE.DirectionalLight(0xffffff, 0.25);
+      backLight.position.set(0, 3, -8);
+      scene.add(backLight);
 
       createAxes();
       createGrid();
@@ -285,7 +299,6 @@ scene.add(backLight);
       window.addEventListener('resize', onWindowResize);
       renderer.domElement.addEventListener('click', onCanvasClick);
 
-      // Кнопки вращения
       rotateLeftBtn.addEventListener('click', () => rotateModel(-Math.PI / 2));
       rotateRightBtn.addEventListener('click', () => rotateModel(Math.PI / 2));
 
@@ -293,30 +306,26 @@ scene.add(backLight);
     }
 
     function rotateModel(angle) {
-  if (!currentModel) {
-    status.textContent = 'Load a model first';
-    return;
-  }
+      if (!currentModel) {
+        status.textContent = 'Load a model first';
+        return;
+      }
 
-  // Текущий геометрический центр модели
-  const box = new THREE.Box3().setFromObject(currentModel);
-  const center = box.getCenter(new THREE.Vector3());
+      const box = new THREE.Box3().setFromObject(currentModel);
+      const center = box.getCenter(new THREE.Vector3());
 
-  // Вертикальная ось сцены
-  const axis = currentUp === 'z'
-    ? new THREE.Vector3(0, 0, 1)
-    : new THREE.Vector3(0, 1, 0);
+      const axis = currentUp === 'z'
+        ? new THREE.Vector3(0, 0, 1)
+        : new THREE.Vector3(0, 1, 0);
 
-  const q = new THREE.Quaternion().setFromAxisAngle(axis, angle);
+      const q = new THREE.Quaternion().setFromAxisAngle(axis, angle);
 
-  // 1. Сдвигаем position так, чтобы центр остался на месте
-  currentModel.position.sub(center).applyQuaternion(q).add(center);
+      currentModel.position.sub(center).applyQuaternion(q).add(center);
+      currentModel.quaternion.premultiply(q);
 
-  // 2. Поворачиваем ориентацию в мировых координатах
-  currentModel.quaternion.premultiply(q);
-
-  status.textContent = 'Model rotated';
-}
+      status.textContent = 'Model rotated';
+      updateDimensions();
+    }
 
     function createControls() {
       if (controls) controls.dispose();
@@ -367,6 +376,31 @@ scene.add(backLight);
       }
 
       scaleLabel.textContent = label;
+    }
+
+    function updateDimensions() {
+      if (!currentModel) {
+        dimensionsEl.textContent = '—';
+        return;
+      }
+
+      const box = new THREE.Box3().setFromObject(currentModel);
+      const size = box.getSize(new THREE.Vector3());
+
+      // Размеры в единицах сцены (условно мм или условные единицы модели)
+      // Мы считаем, что исходная модель в мм, и displayScale приводит её к ~2 единицам сцены
+      const realX = size.x / displayScale;
+      const realY = size.y / displayScale;
+      const realZ = size.z / displayScale;
+
+      let text = '';
+      if (currentUnit === 'cm') {
+        text = `L: ${(realX / 10).toFixed(2)} cm\nW: ${(realY / 10).toFixed(2)} cm\nH: ${(realZ / 10).toFixed(2)} cm`;
+      } else {
+        text = `L: ${(realX / 25.4).toFixed(2)}"\nW: ${(realY / 25.4).toFixed(2)}"\nH: ${(realZ / 25.4).toFixed(2)}"`;
+      }
+
+      dimensionsEl.innerHTML = text.replace(/\n/g, '<br>');
     }
 
     function createAxes() {
@@ -507,9 +541,9 @@ scene.add(backLight);
         geometry.computeVertexNormals();
 
         const material = new THREE.MeshStandardMaterial({
-          color: 0xd8d8d8,   // было 0xececec
-metalness: 0.08,
-roughness: 0.72,
+          color: 0xd8d8d8,
+          metalness: 0.08,
+          roughness: 0.72,
           side: THREE.DoubleSide
         });
 
@@ -670,6 +704,7 @@ roughness: 0.72,
       lastGridSize = 0;
       updateGrid();
       updateScaleLabel();
+      updateDimensions();
     }
 
     resetViewBtn.addEventListener('click', () => {
@@ -718,6 +753,7 @@ roughness: 0.72,
       unitInchBtn.classList.toggle('active', unit === 'inch');
       createGrid();
       updateScaleLabel();
+      updateDimensions();
       status.textContent = unit === 'cm' ? 'Grid in centimeters' : 'Grid in inches';
     }
 
