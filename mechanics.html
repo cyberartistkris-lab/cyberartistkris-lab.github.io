@@ -6,29 +6,147 @@
   <title>Engineering Mechanics — Kristin Cyber</title>
   <link rel="icon" href="favicon1.png" type="image/png">
   <style>
-    /* Сюда вставь свой общий CSS */
+    :root {
+      --bg-image: url('space-bg.jpg');
+      --card-bg: rgba(15, 15, 35, 0.85);
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --heading: #f1f5f9;
+      --link: #93c5fd;
+      --border: rgba(255,255,255,0.08);
+      --button: #3b82f6;
+    }
+    [data-theme="light"] {
+      --bg-image: url('day-bg.jpg');
+      --card-bg: rgba(255,255,255,0.9);
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --heading: #0f172a;
+      --link: #2563eb;
+      --border: rgba(0,0,0,0.08);
+      --button: #2563eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg-image) center/cover no-repeat fixed;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+    .back {
+      display: inline-block;
+      margin-bottom: 28px;
+      color: var(--link);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .back:hover { text-decoration: underline; }
+    h1 {
+      color: var(--heading);
+      font-size: 2rem;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .section-intro {
+      color: var(--text-muted);
+      margin-bottom: 36px;
+    }
+    .project {
+      display: flex;
+      gap: 24px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(12px);
+      align-items: center;
+    }
+    .project img {
+      width: 180px;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 12px;
+      flex-shrink: 0;
+      background: #1e1b4b;
+    }
+    .project-content h2 {
+      color: var(--heading);
+      font-size: 1.35rem;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    .project-content p {
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      font-size: 0.95rem;
+    }
+    .btn {
+      display: inline-block;
+      background: var(--button);
+      color: white;
+      padding: 8px 18px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .btn:hover { opacity: 0.9; }
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+    @media (max-width: 700px) {
+      .project { flex-direction: column; align-items: flex-start; }
+      .project img { width: 100%; height: 180px; }
+    }
   </style>
 </head>
 <body>
+  <button class="theme-toggle" onclick="toggleTheme()">☀️ Day</button>
   <div class="container">
     <a href="/" class="back">← Back to home</a>
-
     <h1>Engineering Mechanics</h1>
     <p class="section-intro">Functional mechanisms, moving joints, and technical prototypes.</p>
 
-    <div class="projects">
-      <!-- Добавляй проекты сюда -->
-      <div class="project">
-        <img src="placeholder.jpg" alt="Project name">
-        <div class="project-content">
-          <h2>Project Title</h2>
-          <p>Short description of the mechanism or technical solution.</p>
-          <a href="#" target="_blank">View project →</a>
-        </div>
+    <div class="project">
+      <img src="mechanics-placeholder.jpg" alt="Project">
+      <div class="project-content">
+        <h2>Project Title</h2>
+        <p>Short description of the mechanism or technical solution. Replace with your real project.</p>
+        <a href="#" class="btn" target="_blank">Try it</a>
       </div>
-
-      <!-- Копируй блок выше для новых проектов -->
     </div>
+
+    <!-- Copy the .project block above to add more projects -->
   </div>
+
+  <script>
+    function toggleTheme() {
+      const body = document.body;
+      const btn = document.querySelector('.theme-toggle');
+      if (body.getAttribute('data-theme') === 'light') {
+        body.removeAttribute('data-theme');
+        btn.textContent = '☀️ Day';
+      } else {
+        body.setAttribute('data-theme', 'light');
+        btn.textContent = '🌙 Night';
+      }
+    }
+    if (localStorage.getItem('theme') === 'light') {
+      document.body.setAttribute('data-theme', 'light');
+      document.querySelector('.theme-toggle').textContent = '🌙 Night';
+    }
+  </script>
 </body>
 </html>
