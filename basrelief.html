@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vibe Lithophane</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; display: flex; height: 100vh; background: #111; color: #eee; }
+  #controls { width: 360px; padding: 16px; background: #1e1e1e; overflow-y: auto; box-sizing: border-box; }
+  #viewport { flex: 1; }
+  label { display: block; margin: 10px 0 4px; font-size: 14px; }
+  input[type="range"], select, input[type="number"] { width: 100%; }
+  button { width: 100%; margin-top: 12px; padding: 10px; color: white; border: none; cursor: pointer; }
+  .gen { background: #4caf50; }
+  .dl { background: #2196f3; }
+  h2 { margin: 0 0 12px; }
+  .note { font-size: 12px; color: #aaa; margin-top: 16px; line-height: 1.45; }
+  #preview { max-width: 100%; margin-top: 8px; border: 1px solid #444; display: none; border-radius: 6px; }
+  .size-row { display: flex; gap: 8px; align-items: center; }
+  .size-row select { width: 110px; }
+  .mode-switch { display: flex; gap: 8px; margin: 8px 0; }
+  .mode-switch button { flex: 1; margin: 0; padding: 8px; background: #333; color: #ccc; }
+  .mode-switch button.active { background: #2ecc71; color: white; }
+  .file-upload { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .file-upload label { background: #3b82f6; color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; margin: 0; white-space: nowrap; }
+  .file-upload label:hover { background: #2563eb; }
+  .file-upload input[type="file"] { display: none; }
+  .file-name { font-size: 13px; color: #aaa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .manual-size { display: flex; gap: 8px; margin-top: 6px; }
+  .manual-size input { flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #eee; }
+</style>
+</head>
+<body>
+<div id="controls">
+  <h2>Vibe Lithophane</h2>
+
+  <div class="file-upload">
+    <label for="file">Choose Image</label>
+    <input type="file" id="file" accept="image/*">
+    <span class="file-name" id="fileName">No file selected</span>
+  </div>
+  <img id="preview">
+
+  <label>Relief Type</label>
+  <div class="mode-switch">
+    <button id="modePositive" class="active" onclick="setMode('positive')">Positive</button>
+    <button id="modeNegative" onclick="setMode('negative')">Negative</button>
+  </div>
+
+  <label>Volume Strength: <span id="volVal">2.1</span></label>
+  <input type="range" id="volume" min="0.3" max="5" step="0.1" value="2.1">
+
+  <label>Smoothing: <span id="smoothVal">0</span></label>
+  <input type="range" id="smooth" min="0" max="6" step="1" value="0">
+
+  <label>Relief Height (mm): <span id="hVal">1</span></label>
+  <input type="range" id="height" min="0.5" max="30" step="0.5" value="1">
+
+  <label>Base Thickness (mm): <span id="bVal">0.5</span></label>
+  <input type="range" id="base" min="0.5" max="8" step="0.5" value="0.5">
+
+  <label>Bottom Border Height (mm): <span id="borderVal">0</span></label>
+  <input type="range" id="border" min="0" max="15" step="0.5" value="0">
+
+  <label>Model Size</label>
+  <div class="size-row">
+    <select id="sizeMode">
+      <option value="width">Width</option>
+      <option value="height">Height</option>
+    </select>
+    <input type="range" id="size" min="20" max="400" value="100" style="flex:1">
+    <span id="sizeVal">100</span> mm
+  </div>
+  <div class="manual-size">
+    <input type="number" id="manualSize" value="100" min="10" max="500" step="1" placeholder="Enter size">
+    <span style="align-self:center; color:#aaa;">mm</span>
+  </div>
+
+  <label>Resolution</label>
+  <select id="res">
+    <option value="160">160</option>
+    <option value="220">220</option>
+    <option value="280">280</option>
+    <option value="340">340</option>
+    <option value="400" selected>400</option>
+  </select>
+
+  <button class="gen" onclick="generate()">Generate</button>
+  <button class="dl" onclick="downloadSTL()">Download STL</button>
+
+  <div class="note">
+    <b>Positive</b> — light areas are higher, dark areas are lower.<br>
+    <b>Negative</b> — dark areas are higher, light areas are lower.<br><br>
+    Higher Volume Strength = stronger contrast between light and dark areas.
+  </div>
+</div>
+<div id="viewport"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
+
+<script>
+let scene, camera, renderer, controls, currentMesh, imageData = null;
+let imgAspect = 1;
+let reliefMode = 'positive';
+
+function setMode(mode) {
+  reliefMode = mode;
+  document.getElementById('modePositive').classList.toggle('active', mode === 'positive');
+  document.getElementById('modeNegative').classList.toggle('active', mode === 'negative');
+}
+
+function init() {
+  const c = document.getElementById('viewport');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x111111);
+  camera = new THREE.PerspectiveCamera(50, c.clientWidth / c.clientHeight, 0.1, 1000);
+  camera.position.set(0, 80, 120);
+  camera.up.set(0, 0, 1);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(c.clientWidth, c.clientHeight);
+  c.appendChild(renderer.domElement);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const l = new THREE.DirectionalLight(0xffffff, 0.85);
+  l.position.set(40, 80, 50);
+  scene.add(l);
+  scene.add(new THREE.GridHelper(140, 14, 0x333, 0x222));
+
+  (function anim() {
+    requestAnimationFrame(anim);
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+
+  window.onresize = () => {
+    camera.aspect = c.clientWidth / c.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(c.clientWidth, c.clientHeight);
+  };
+
+  ['volume','smooth','height','base','size','border'].forEach(id => {
+    document.getElementById(id).oninput = e => {
+      const map = {volume:'volVal', smooth:'smoothVal', height:'hVal', base:'bVal', size:'sizeVal', border:'borderVal'};
+      document.getElementById(map[id]).textContent = e.target.value;
+      if (id === 'size') document.getElementById('manualSize').value = e.target.value;
+    };
+  });
+
+  document.getElementById('manualSize').oninput = e => {
+    const val = Math.max(10, Math.min(500, +e.target.value || 100));
+    document.getElementById('size').value = val;
+    document.getElementById('sizeVal').textContent = val;
+  };
+
+  document.getElementById('file').onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    document.getElementById('fileName').textContent = f.name;
+    const img = new Image();
+    img.onload = () => {
+      imgAspect = img.width / img.height;
+      const prev = document.getElementById('preview');
+      prev.src = img.src;
+      prev.style.display = 'block';
+      const res = +document.getElementById('res').value;
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = res;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, res, res);
+      imageData = ctx.getImageData(0, 0, res, res);
+    };
+    img.src = URL.createObjectURL(f);
+  };
+}
+
+function blur(data, w, h, strength) {
+  if (strength <= 0) return data.slice();
+
+  const radius = strength * 0.8;
+  const r = Math.max(1, Math.round(radius));
+
+  const out = new Float32Array(data.length);
+  const kernel = [];
+  let sum = 0;
+  for (let i = -r; i <= r; i++) {
+    const v = Math.exp(-(i * i) / (2 * radius * radius));
+    kernel.push(v);
+    sum += v;
+  }
+  for (let i = 0; i < kernel.length; i++) kernel[i] /= sum;
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) {
+        const xx = Math.max(0, Math.min(w - 1, x + k));
+        s += data[y * w + xx] * kernel[k + r];
+      }
+      out[y * w + x] = s;
+    }
+  }
+
+  const tmp = out.slice();
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) {
+        const yy = Math.max(0, Math.min(h - 1, y + k));
+        s += tmp[yy * w + x] * kernel[k + r];
+      }
+      out[y * w + x] = s;
+    }
+  }
+  return out;
+}
+
+function generate() {
+  if (!imageData) return alert('Please upload an image first');
+  if (currentMesh) scene.remove(currentMesh);
+
+  const res = imageData.width;
+  const vol = +document.getElementById('volume').value;
+  const smoothR = +document.getElementById('smooth').value;
+  const hScale = +document.getElementById('height').value;
+  const base = +document.getElementById('base').value;
+  const sizeMode = document.getElementById('sizeMode').value;
+  const targetSize = +document.getElementById('manualSize').value || +document.getElementById('size').value;
+  const borderHeight = +document.getElementById('border').value || 0;
+
+  let width, height;
+  if (sizeMode === 'width') {
+    width = targetSize;
+    height = targetSize / imgAspect;
+  } else {
+    height = targetSize;
+    width = targetSize * imgAspect;
+  }
+
+  const gray = new Float32Array(res * res);
+  for (let i = 0; i < res*res; i++) {
+    const p = i*4;
+    let v = (imageData.data[p] + imageData.data[p+1] + imageData.data[p+2]) / 3 / 255;
+    gray[i] = v;
+  }
+
+  const gamma = 1.6 / Math.max(0.3, vol);
+
+  let heightMap = new Float32Array(res * res);
+  for (let i = 0; i < heightMap.length; i++) {
+    let v = Math.pow(gray[i], gamma);
+    if (reliefMode === 'negative') v = 1 - v;
+    heightMap[i] = v;
+  }
+
+  heightMap = blur(heightMap, res, res, smoothR);
+
+  let min = Infinity, max = -Infinity;
+  for (let v of heightMap) { if (v < min) min = v; if (v > max) max = v; }
+  const range = max - min || 1;
+
+  const geo = new THREE.BufferGeometry();
+  const vertices = [];
+  const indices = [];
+
+  const stepX = width / (res - 1);
+  const stepY = height / (res - 1);
+  const borderThick = 2;
+
+  for (let y = 0; y < res; y++) {
+    for (let x = 0; x < res; x++) {
+      const i = y * res + x;
+      const h = ((heightMap[i] - min) / range) * hScale + base;
+      const px = -width/2 + x * stepX;
+      const py = height/2 - y * stepY;
+
+      vertices.push(px, py, h);
+      vertices.push(px, py, 0);
+    }
+  }
+
+  for (let y = 0; y < res - 1; y++) {
+    for (let x = 0; x < res - 1; x++) {
+      const a = (y * res + x) * 2;
+      const b = (y * res + x + 1) * 2;
+      const c = ((y + 1) * res + x) * 2;
+      const d = ((y + 1) * res + x + 1) * 2;
+
+      indices.push(a, b, c);
+      indices.push(b, d, c);
+      indices.push(a+1, c+1, b+1);
+      indices.push(b+1, c+1, d+1);
+    }
+  }
+
+  for (let y = 0; y < res - 1; y++) {
+    const a = (y * res) * 2;
+    const b = ((y + 1) * res) * 2;
+    indices.push(a, a+1, b);
+    indices.push(b, a+1, b+1);
+  }
+  for (let y = 0; y < res - 1; y++) {
+    const a = (y * res + res - 1) * 2;
+    const b = ((y + 1) * res + res - 1) * 2;
+    indices.push(a, b, a+1);
+    indices.push(b, b+1, a+1);
+  }
+  for (let x = 0; x < res - 1; x++) {
+    const a = x * 2;
+    const b = (x + 1) * 2;
+    indices.push(a, b, a+1);
+    indices.push(b, b+1, a+1);
+  }
+  for (let x = 0; x < res - 1; x++) {
+    const a = ((res - 1) * res + x) * 2;
+    const b = ((res - 1) * res + x + 1) * 2;
+    indices.push(a, a+1, b);
+    indices.push(b, a+1, b+1);
+  }
+
+  if (borderHeight > 0) {
+    const start = vertices.length / 3;
+    const z0 = -borderHeight;
+    const z1 = 0;
+
+    vertices.push(-width/2, -height/2, z0);
+    vertices.push(width/2, -height/2, z0);
+    vertices.push(width/2, -height/2 + borderThick, z0);
+    vertices.push(-width/2, -height/2 + borderThick, z0);
+
+    vertices.push(-width/2, -height/2, z1);
+    vertices.push(width/2, -height/2, z1);
+    vertices.push(width/2, -height/2 + borderThick, z1);
+    vertices.push(-width/2, -height/2 + borderThick, z1);
+
+    const a = start, b = start+1, c = start+2, d = start+3;
+    const e = start+4, f = start+5, g = start+6, h = start+7;
+
+    indices.push(a, b, c, a, c, d);
+    indices.push(e, h, g, e, g, f);
+    indices.push(a, e, f, a, f, b);
+    indices.push(d, c, g, d, g, h);
+    indices.push(a, d, h, a, h, e);
+    indices.push(b, f, g, b, g, c);
+  }
+
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+
+  geo.rotateX(-Math.PI / 2);
+  geo.rotateY(Math.PI);
+
+  const mat = new THREE.MeshStandardMaterial({ color: 0xcccccc, roughness: 0.65, metalness: 0.1, side: THREE.DoubleSide });
+  currentMesh = new THREE.Mesh(geo, mat);
+  scene.add(currentMesh);
+}
+
+function downloadSTL() {
+  if (!currentMesh) return alert('Generate the model first');
+  const exp = new THREE.STLExporter();
+  const stl = exp.parse(currentMesh);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([stl], {type: 'application/octet-stream'}));
+  a.download = 'Vibe_Litho.stl';
+  a.click();
+}
+
+init();
+</script>
+</body>
+</html>
