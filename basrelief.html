@@ -77,20 +77,21 @@
 
   <label>Resolution</label>
   <select id="res">
-    <option value="160">160</option>
-    <option value="220">220</option>
-    <option value="280">280</option>
-    <option value="340">340</option>
+    <option value="200">200</option>
+    <option value="300">300</option>
     <option value="400" selected>400</option>
+    <option value="500">500</option>
+    <option value="600">600</option>
+    <option value="800">800</option>
+    <option value="1000">1000</option>
   </select>
 
   <button class="gen" onclick="generate()">Generate</button>
   <button class="dl" onclick="downloadSTL()">Download STL</button>
 
   <div class="note">
-    <b>Positive</b> — light areas are higher, dark areas are lower.<br>
-    <b>Negative</b> — dark areas are higher, light areas are lower.<br><br>
-    Higher Volume Strength = stronger contrast between light and dark areas.
+    Higher Resolution = more polygons.<br>
+    200 — coarser mesh, 600–1000 — denser and smoother.
   </div>
 </div>
 <div id="viewport"></div>
@@ -100,7 +101,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/STLExporter.js"></script>
 
 <script>
-let scene, camera, renderer, controls, currentMesh, imageData = null;
+let scene, camera, renderer, controls, currentMesh, originalImage = null;
 let imgAspect = 1;
 let reliefMode = 'positive';
 
@@ -161,27 +162,39 @@ function init() {
     document.getElementById('fileName').textContent = f.name;
     const img = new Image();
     img.onload = () => {
+      originalImage = img;
       imgAspect = img.width / img.height;
       const prev = document.getElementById('preview');
       prev.src = img.src;
       prev.style.display = 'block';
-      const res = +document.getElementById('res').value;
-      const cv = document.createElement('canvas');
-      cv.width = cv.height = res;
-      const ctx = cv.getContext('2d');
-      ctx.drawImage(img, 0, 0, res, res);
-      imageData = ctx.getImageData(0, 0, res, res);
     };
     img.src = URL.createObjectURL(f);
   };
 }
 
+function getImageData(res) {
+  if (!originalImage) return null;
+  const highRes = res * 2;
+  const highCanvas = document.createElement('canvas');
+  highCanvas.width = highCanvas.height = highRes;
+  const highCtx = highCanvas.getContext('2d');
+  highCtx.imageSmoothingEnabled = true;
+  highCtx.imageSmoothingQuality = 'high';
+  highCtx.drawImage(originalImage, 0, 0, highRes, highRes);
+
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = res;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(highCanvas, 0, 0, res, res);
+  return ctx.getImageData(0, 0, res, res);
+}
+
 function blur(data, w, h, strength) {
   if (strength <= 0) return data.slice();
-
-  const radius = strength * 0.8;
+  const radius = strength * 0.7;
   const r = Math.max(1, Math.round(radius));
-
   const out = new Float32Array(data.length);
   const kernel = [];
   let sum = 0;
@@ -202,7 +215,6 @@ function blur(data, w, h, strength) {
       out[y * w + x] = s;
     }
   }
-
   const tmp = out.slice();
   for (let x = 0; x < w; x++) {
     for (let y = 0; y < h; y++) {
@@ -218,10 +230,13 @@ function blur(data, w, h, strength) {
 }
 
 function generate() {
-  if (!imageData) return alert('Please upload an image first');
+  if (!originalImage) return alert('Please upload an image first');
   if (currentMesh) scene.remove(currentMesh);
 
-  const res = imageData.width;
+  const res = +document.getElementById('res').value;
+  const imageData = getImageData(res);
+  if (!imageData) return;
+
   const vol = +document.getElementById('volume').value;
   const smoothR = +document.getElementById('smooth').value;
   const hScale = +document.getElementById('height').value;
@@ -242,12 +257,10 @@ function generate() {
   const gray = new Float32Array(res * res);
   for (let i = 0; i < res*res; i++) {
     const p = i*4;
-    let v = (imageData.data[p] + imageData.data[p+1] + imageData.data[p+2]) / 3 / 255;
-    gray[i] = v;
+    gray[i] = (imageData.data[p] + imageData.data[p+1] + imageData.data[p+2]) / 3 / 255;
   }
 
   const gamma = 1.6 / Math.max(0.3, vol);
-
   let heightMap = new Float32Array(res * res);
   for (let i = 0; i < heightMap.length; i++) {
     let v = Math.pow(gray[i], gamma);
@@ -264,7 +277,6 @@ function generate() {
   const geo = new THREE.BufferGeometry();
   const vertices = [];
   const indices = [];
-
   const stepX = width / (res - 1);
   const stepY = height / (res - 1);
   const borderThick = 2;
@@ -275,7 +287,6 @@ function generate() {
       const h = ((heightMap[i] - min) / range) * hScale + base;
       const px = -width/2 + x * stepX;
       const py = height/2 - y * stepY;
-
       vertices.push(px, py, h);
       vertices.push(px, py, 0);
     }
@@ -287,69 +298,50 @@ function generate() {
       const b = (y * res + x + 1) * 2;
       const c = ((y + 1) * res + x) * 2;
       const d = ((y + 1) * res + x + 1) * 2;
-
-      indices.push(a, b, c);
-      indices.push(b, d, c);
-      indices.push(a+1, c+1, b+1);
-      indices.push(b+1, c+1, d+1);
+      indices.push(a, b, c, b, d, c);
+      indices.push(a+1, c+1, b+1, b+1, c+1, d+1);
     }
   }
 
+  // sides
   for (let y = 0; y < res - 1; y++) {
     const a = (y * res) * 2;
     const b = ((y + 1) * res) * 2;
-    indices.push(a, a+1, b);
-    indices.push(b, a+1, b+1);
+    indices.push(a, a+1, b, b, a+1, b+1);
   }
   for (let y = 0; y < res - 1; y++) {
     const a = (y * res + res - 1) * 2;
     const b = ((y + 1) * res + res - 1) * 2;
-    indices.push(a, b, a+1);
-    indices.push(b, b+1, a+1);
+    indices.push(a, b, a+1, b, b+1, a+1);
   }
   for (let x = 0; x < res - 1; x++) {
     const a = x * 2;
     const b = (x + 1) * 2;
-    indices.push(a, b, a+1);
-    indices.push(b, b+1, a+1);
+    indices.push(a, b, a+1, b, b+1, a+1);
   }
   for (let x = 0; x < res - 1; x++) {
     const a = ((res - 1) * res + x) * 2;
     const b = ((res - 1) * res + x + 1) * 2;
-    indices.push(a, a+1, b);
-    indices.push(b, a+1, b+1);
+    indices.push(a, a+1, b, b, a+1, b+1);
   }
 
   if (borderHeight > 0) {
     const start = vertices.length / 3;
     const z0 = -borderHeight;
-    const z1 = 0;
-
-    vertices.push(-width/2, -height/2, z0);
-    vertices.push(width/2, -height/2, z0);
-    vertices.push(width/2, -height/2 + borderThick, z0);
-    vertices.push(-width/2, -height/2 + borderThick, z0);
-
-    vertices.push(-width/2, -height/2, z1);
-    vertices.push(width/2, -height/2, z1);
-    vertices.push(width/2, -height/2 + borderThick, z1);
-    vertices.push(-width/2, -height/2 + borderThick, z1);
-
-    const a = start, b = start+1, c = start+2, d = start+3;
-    const e = start+4, f = start+5, g = start+6, h = start+7;
-
-    indices.push(a, b, c, a, c, d);
-    indices.push(e, h, g, e, g, f);
-    indices.push(a, e, f, a, f, b);
-    indices.push(d, c, g, d, g, h);
-    indices.push(a, d, h, a, h, e);
-    indices.push(b, f, g, b, g, c);
+    vertices.push(-width/2, -height/2, z0, width/2, -height/2, z0, width/2, -height/2 + borderThick, z0, -width/2, -height/2 + borderThick, z0);
+    vertices.push(-width/2, -height/2, 0, width/2, -height/2, 0, width/2, -height/2 + borderThick, 0, -width/2, -height/2 + borderThick, 0);
+    const a = start;
+    indices.push(a, a+1, a+2, a, a+2, a+3);
+    indices.push(a+4, a+7, a+6, a+4, a+6, a+5);
+    indices.push(a, a+4, a+5, a, a+5, a+1);
+    indices.push(a+3, a+2, a+6, a+3, a+6, a+7);
+    indices.push(a, a+3, a+7, a, a+7, a+4);
+    indices.push(a+1, a+5, a+6, a+1, a+6, a+2);
   }
 
   geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
-
   geo.rotateX(-Math.PI / 2);
   geo.rotateY(Math.PI);
 
